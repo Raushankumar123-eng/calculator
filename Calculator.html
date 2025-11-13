@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Calculator</title>
+    <link rel="stylesheet" href="calculator.css">
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="previous-operand"></div>
+            <div class="current-operand">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear">C</button>
+            <button class="delete">DEL</button>
+            <button class="operator">÷</button>
+            <button class="operator">×</button>
+            <button>7</button>
+            <button>8</button>
+            <button>9</button>
+            <button class="operator">-</button>
+            <button>4</button>
+            <button>5</button>
+            <button>6</button>
+            <button class="operator">+</button>
+            <button>1</button>
+            <button>2</button>
+            <button>3</button>
+            <button class="equals">=</button>
+            <button>0</button>
+            <button>.</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const display = document.querySelector('.current-operand');
+            const previousDisplay = document.querySelector('.previous-operand');
+            const clearButton = document.querySelector('.clear');
+            const deleteButton = document.querySelector('.delete');
+            const equalsButton = document.querySelector('.equals');
+            const numberButtons = document.querySelectorAll('button:not(.clear):not(.delete):not(.equals):not(.operator)');
+            const operatorButtons = document.querySelectorAll('.operator');
+            
+            let currentOperand = '0';
+            let previousOperand = '';
+            let operation = null;
+            let resetScreen = false;
+            
+            // Update display
+            function updateDisplay() {
+                display.textContent = currentOperand;
+                if (operation != null) {
+                    previousDisplay.textContent = `${previousOperand} ${getOperationSymbol(operation)}`;
+                } else {
+                    previousDisplay.textContent = '';
+                }
+            }
+            
+            // Get symbol for operation
+            function getOperationSymbol(operation) {
+                switch(operation) {
+                    case '+': return '+';
+                    case '-': return '-';
+                    case '×': return '×';
+                    case '÷': return '÷';
+                    default: return '';
+                }
+            }
+            
+            // Append number
+            function appendNumber(number) {
+                if (currentOperand === '0' || resetScreen) {
+                    currentOperand = number;
+                    resetScreen = false;
+                } else {
+                    currentOperand += number;
+                }
+            }
+            
+            // Add decimal point
+            function addDecimal() {
+                if (resetScreen) {
+                    currentOperand = '0.';
+                    resetScreen = false;
+                    return;
+                }
+                
+                if (currentOperand.includes('.')) return;
+                currentOperand += '.';
+            }
+            
+            // Choose operation
+            function chooseOperation(op) {
+                if (currentOperand === '') return;
+                
+                if (previousOperand !== '') {
+                    calculate();
+                }
+                
+                operation = op;
+                previousOperand = currentOperand;
+                resetScreen = true;
+            }
+            
+            // Calculate result
+            function calculate() {
+                let computation;
+                const prev = parseFloat(previousOperand);
+                const current = parseFloat(currentOperand);
+                
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch(operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '×':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        if (current === 0) {
+                            alert("Cannot divide by zero!");
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                currentOperand = computation.toString();
+                operation = null;
+                previousOperand = '';
+                resetScreen = true;
+            }
+            
+            // Clear display
+            function clear() {
+                currentOperand = '0';
+                previousOperand = '';
+                operation = null;
+            }
+            
+            // Delete last character
+            function deleteLast() {
+                if (currentOperand.length === 1) {
+                    currentOperand = '0';
+                } else {
+                    currentOperand = currentOperand.slice(0, -1);
+                }
+            }
+            
+            // Handle keyboard input
+            function handleKeyboardInput(e) {
+                if ((e.key >= '0' && e.key <= '9') || e.key === '.') {
+                    if (e.key === '.') {
+                        addDecimal();
+                    } else {
+                        appendNumber(e.key);
+                    }
+                } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+                    let op = e.key;
+                    if (op === '*') op = '×';
+                    if (op === '/') op = '÷';
+                    chooseOperation(op);
+                } else if (e.key === 'Enter' || e.key === '=') {
+                    e.preventDefault();
+                    calculate();
+                } else if (e.key === 'Backspace') {
+                    deleteLast();
+                } else if (e.key === 'Escape') {
+                    clear();
+                }
+                updateDisplay();
+            }
+            
+            // Event listeners for number buttons
+            numberButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    if (button.textContent === '.') {
+                        addDecimal();
+                    } else {
+                        appendNumber(button.textContent);
+                    }
+                    updateDisplay();
+                });
+            });
+            
+            // Event listeners for operator buttons
+            operatorButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    chooseOperation(button.textContent);
+                    updateDisplay();
+                });
+            });
+            
+            // Event listener for equals button
+            equalsButton.addEventListener('click', () => {
+                calculate();
+                updateDisplay();
+            });
+            
+            // Event listener for clear button
+            clearButton.addEventListener('click', () => {
+                clear();
+                updateDisplay();
+            });
+            
+            // Event listener for delete button
+            deleteButton.addEventListener('click', () => {
+                deleteLast();
+                updateDisplay();
+            });
+            
+            // Event listener for keyboard input
+            document.addEventListener('keydown', handleKeyboardInput);
+            
+            // Initialize display
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>
